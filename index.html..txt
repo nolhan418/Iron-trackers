@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="IRON TRACKER" />
+  <meta name="theme-color" content="#09090b" />
+  <title>IRON TRACKER — Performance & Physique</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121216;
+      --surface-2: #1a1a20;
+      --border: #27272f;
+      --accent: #ff1e38;
+      --accent-soft: rgba(255, 30, 56, 0.16);
+      --text: #f4f4f6;
+      --muted: #9b9ba6;
+      --ok: #22c55e;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    body {
+      padding-top: calc(12px + var(--sat));
+      padding-bottom: calc(88px + var(--sab));
+    }
+    .app { max-width: 980px; margin: 0 auto; padding: 0 14px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: linear-gradient(135deg, #16090c 0%, var(--surface) 65%);
+      border: 1px solid rgba(255,30,56,0.35);
+      border-radius: 16px; padding: 14px 16px;
+      box-shadow: 0 0 28px rgba(255,30,56,0.12);
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.08em; color: #fff; }
+    .brand p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .timer {
+      font-variant-numeric: tabular-nums;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 10px; font-weight: 700; color: var(--accent);
+    }
+    button, input, select {
+      font-family: inherit;
+      font-size: 16px; /* empêche le zoom auto iOS Safari */
+    }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 12px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--accent); color: #fff; border: none;
+      box-shadow: 0 0 16px rgba(255,30,56,0.35);
+    }
+    .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+    .btn-sm { padding: 6px 9px; font-size: 0.78rem; }
+
+    /* Navigation fixe bas d'écran optimisée pouce iPhone */
+    .nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      background: rgba(12,12,16,0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 8px 8px calc(8px + var(--sab));
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    }
+    .nav button {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 0.72rem; font-weight: 600; padding: 6px 2px; border-radius: 10px; cursor: pointer;
+    }
+    .nav button.active { color: #fff; background: var(--accent-soft); box-shadow: inset 0 0 0 1px rgba(255,30,56,0.45); }
+
+    .panel { display: none; margin-top: 14px; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 4px; font-size: 1.05rem; }
+    .sub { margin: 0 0 12px; color: var(--muted); font-size: 0.84rem; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 720px) {
+      .grid-2, .grid-3, .grid-5 { grid-template-columns: 1fr; }
+    }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 0.8rem; color: var(--muted); }
+    input, select {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      width: 100%;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; font-size: 0.86rem; }
+    th, td { padding: 10px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface-2); color: var(--muted); font-weight: 600; }
+    tr.done td { opacity: 0.55; text-decoration: line-through; }
+
+    /* Graphiques côte à côte : Charge vs Reps & Séries */
+    .charts-split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 10px;
+    }
+    @media (max-width: 820px) {
+      .charts-split { grid-template-columns: 1fr; }
+    }
+    .chart-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .chart-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin: 0 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    canvas { width: 100% !important; height: 240px !important; }
+
+    .kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    .kpi span { display: block; font-size: 0.75rem; color: var(--muted); }
+    .kpi strong { font-size: 1.05rem; color: #fff; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      max-width: 520px; width: 100%; padding: 18px; max-height: 85vh; overflow-y: auto;
+    }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: #ff6b7c; font-size: 0.75rem; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1 id="appTitle">IRON TRACKER</h1>
+        <p id="appSub">Performance & Physique • Mode iOS / PWA</p>
+      </div>
+      <div class="header-actions">
+        <div class="timer" id="restTimer" title="Toucher pour démarrer/pause repos">00:00</div>
+        <button class="btn btn-sm" id="btnTimerReset">Reset</button>
+        <button class="btn btn-primary btn-sm" id="btnOpenInstall">Installer</button>
+      </div>
+    </header>
+
+    <!-- ONGLET 1 : SÉANCE -->
+    <section class="panel active" id="panel-seance">
+      <div class="card">
+        <h2>Séance du jour</h2>
+        <p class="sub">Remplis tes exercices et coche-les une fois validés</p>
+        <div class="grid-3">
+          <label>Motivation (0–5)
+            <input type="range" min="0" max="5" step="1" id="moodMot" value="0" />
+            <span class="badge" id="moodMotVal">0 / 5</span>
+          </label>
+          <label>Fatigue (0–5)
+            <input type="range" min="0" max="5" step="1" id="moodFat" value="0" />
+            <span class="badge" id="moodFatVal">0 / 5</span>
+          </label>
+          <label>Satisfaction (0–5)
+            <input type="range" min="0" max="5" step="1" id="moodSat" value="0" />
+            <span class="badge" id="moodSatVal">0 / 5</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Ajouter un exercice au tableau</h2>
+        <form id="exoForm">
+          <div class="grid-5">
+            <label>Nom de l'exercice *
+              <input type="text" id="exoName" required placeholder="Ex: Développé couché" list="exoSuggestions" />
+            </label>
+            <label>Charge (kg)
+              <input type="number" step="0.5" id="exoKg" placeholder="80" />
+            </label>
+            <label>Séries
+              <input type="number" min="1" id="exoSets" value="3" required />
+            </label>
+            <label>Répétitions
+              <input type="number" min="1" id="exoReps" value="8" required />
+            </label>
+            <label>Temps / Repos
+              <input type="text" id="exoRest" placeholder="3 min" />
+            </label>
+          </div>
+          <datalist id="exoSuggestions"></datalist>
+          <div class="grid-2" style="margin-top:10px; align-items:end;">
+            <label>Date
+              <input type="date" id="exoDate" required />
+            </label>
+            <label>Ressenti de l'exercice (0 à 5)
+              <input type="range" min="0" max="5" step="1" id="exoFeel" value="3" />
+              <span class="badge" id="exoFeelVal">3 / 5</span>
+            </label>
+          </div>
+          <div style="margin-top:12px;">
+            <button type="submit" class="btn btn-primary">AJOUTER AU TABLEAU</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h2>Tableau des exercices <span class="badge" id="exoCount">0</span></h2>
+          <select id="filterDate" style="max-width:220px;">
+            <option value="ALL">Toutes les dates</option>
+          </select>
+        </div>
+        <div class="table-wrap" style="margin-top:10px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fait</th><th>Date</th><th>Exercice</th><th>Charge (kg)</th>
+                <th>Séries</th><th>Reps</th><th>Temps</th><th>Ressenti /5</th><th>Suppr.</th>
+              </tr>
+            </thead>
+            <tbody id="exoTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 2 : GRAPHIQUES -->
+    <section class="panel" id="panel-graphiques">
+      <div class="card">
+        <h2>Évolution par Exercice</h2>
+        <p class="sub">À gauche : charge (kg). À droite : courbes du nombre de répétitions et de séries.</p>
+        <select id="chartExoSelect" style="max-width:340px; margin-bottom:10px;">
+          <option value="">-- Choisir un exercice --</option>
+        </select>
+
+        <div class="charts-split">
+          <div class="chart-box">
+            <div class="chart-title">
+              <span>Charge (kg)</span>
+              <span class="badge" id="chargeBadge">-- kg</span>
+            </div>
+            <canvas id="chartCharge"></canvas>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-title">
+              <span>Répétitions & Séries</span>
+              <span class="badge" id="repSetBadge">-- reps • -- séries</span>
+            </div>
+            <canvas id="chartRepsSets"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Évolution Forme & Mental (0 à 5)</h2>
+        <p class="sub">Motivation, Fatigue et Satisfaction au fil de tes séances</p>
+        <div class="chart-box">
+          <canvas id="chartMood"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 3 : NICOTINE -->
+    <section class="panel" id="panel-nicotine">
+      <div class="card">
+        <h2>Suivi Consommation Nicotine</h2>
+        <form id="nicoForm" class="grid-3">
+          <label>Date <input type="date" id="nicoDate" required /></label>
+          <label>Quantité <input type="number" step="0.5" id="nicoQty" required /></label>
+          <label>Type / Note <input type="text" id="nicoNote" placeholder="Snus, Puff, mg..." /></label>
+          <button type="submit" class="btn btn-primary">ENREGISTRER</button>
+        </form>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead><tr><th>Date</th><th>Quantité</th><th>Type / Détail</th><th>Suppr.</th></tr></thead>
+            <tbody id="nicoTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : NUTRITION -->
+    <section class="panel" id="panel-nutrition">
+      <div class="card">
+        <h2>Calculateur Nutrition</h2>
+        <div class="kpi-row">
+          <div class="kpi"><span>Calories</span><strong id="sumKcal">0 kcal</strong></div>
+          <div class="kpi"><span>Protéines</span><strong id="sumProt">0 g</strong></div>
+          <div class="kpi"><span>Glucides</span><strong id="sumGluc">0 g</strong></div>
+          <div class="kpi"><span>Lipides</span><strong id="sumLip">0 g</strong></div>
+        </div>
+        <form id="foodForm" class="grid-5">
+          <label>Aliment <input type="text" id="foodName" required /></label>
+          <label>Qté (g) <input type="number" id="foodQty" value="100" required /></label>
+          <label>Kcal <input type="number" id="foodKcal" required /></label>
+          <label>Prot (g) <input type="number" step="0.1" id="foodProt" value="0" /></label>
+          <label>Gluc / Lip <input type="text" id="foodMacros" placeholder="20/5" /></label>
+        </form>
+        <div style="margin-top:10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <label style="flex-direction:row; align-items:center; gap:6px;">
+            <input type="checkbox" id="foodSaveLib" style="width:auto;" /> Mémoriser dans mes aliments
+          </label>
+          <button type="button" class="btn btn-primary" id="btnAddFood">AJOUTER AU JOURNAL DU JOUR</button>
+        </div>
+        <div id="foodLib" style="margin-top:12px; display:flex; flex-wrap:wrap; gap:6px;"></div>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead><tr><th>Aliment</th><th>Qté (g)</th><th>Kcal</th><th>Prot</th><th>Gluc</th><th>Lip</th><th>Suppr.</th></tr></thead>
+            <tbody id="foodTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONGLET 5 : POIDS & RÉGLAGES -->
+    <section class="panel" id="panel-poids">
+      <div class="card">
+        <h2>Suivi Poids & Prise de Masse</h2>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <label>Poids Départ (kg) <input type="number" step="0.1" id="weightStart" /></label>
+          <label>Objectif Cible (kg) <input type="number" step="0.1" id="weightGoal" /></label>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi"><span>Évolution</span><strong id="wDiff">-- kg</strong></div>
+          <div class="kpi"><span>Reste Objectif</span><strong id="wLeft">-- kg</strong></div>
+          <div class="kpi"><span>Dernière pesée</span><strong id="wLast">-- kg</strong></div>
+          <div class="kpi"><span>Nb pesées</span><strong id="wCount">0</strong></div>
+        </div>
+        <form id="weightForm" class="grid-3">
+          <label>Date <input type="date" id="wDate" required /></label>
+          <label>Poids (kg) * <input type="number" step="0.1" id="wVal" required /></label>
+          <label>Mensuration / Note <input type="text" id="wNote" /></label>
+          <button type="submit" class="btn btn-primary">AJOUTER PESÉE</button>
+        </form>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead><tr><th>Date</th><th>Poids (kg)</th><th>Note / Mensuration</th><th>Suppr.</th></tr></thead>
+            <tbody id="weightTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Personnalisation & Données (iPhone / Safari)</h2>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <label>Nom de l'application <input type="text" id="cfgTitle" /></label>
+          <label>Onglet Entraînement <input type="text" id="cfgTabSeance" /></label>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn" id="btnExport">EXPORTER MES DONNÉES (.JSON)</button>
+          <label class="btn" style="cursor:pointer;">
+            IMPORTER (.JSON) <input type="file" id="fileImport" accept=".json" hidden />
+          </label>
+          <button class="btn btn-danger" id="btnResetAll">Tout effacer</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="nav" aria-label="Navigation principale">
+    <button class="active" data-tab="seance"><span>🏋️</span><span id="navSeance">Séance</span></button>
+    <button data-tab="graphiques"><span>📈</span><span>Graphiques</span></button>
+    <button data-tab="nicotine"><span>💨</span><span>Nicotine</span></button>
+    <button data-tab="nutrition"><span>🍗</span><span>Nutrition</span></button>
+    <button data-tab="poids"><span>⚖️</span><span>Poids</span></button>
+  </nav>
+
+  <!-- Modal Installation iPhone -->
+  <div class="modal-backdrop" id="installModal">
+    <div class="modal">
+      <h2>Installer IRON TRACKER sur iPhone</h2>
+      <p class="sub">Pour un fonctionnement optimal sur iOS (sans APK ni ordinateur) :</p>
+      <ol style="padding-left:18px; line-height:1.6; font-size:0.9rem;">
+        <li>Ouvre cette page dans <strong>Safari</strong> (hébergée en HTTPS : GitHub Pages, Netlify ou Vercel).</li>
+        <li>Appuie sur le bouton <strong>Partager</strong> (carré avec flèche vers le haut).</li>
+        <li>Choisis <strong>Sur l'écran d'accueil</strong> puis <strong>Ajouter</strong>.</li>
+      </ol>
+      <button class="btn btn-primary" id="btnCloseInstall" style="width:100%; margin-top:8px;">FERMER</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'IRON_TRACKER_IOS_V1';
+    const today = () => new Date().toISOString().slice(0, 10);
+
+    const defaultState = () => ({
+      config: { title: 'IRON TRACKER', tabSeance: 'Séance', weightStart: '', weightGoal: '' },
+      mood: { [today()]: { mot: 0, fat: 0, sat: 0 } },
+      exercises: [],
+      nicotine: [],
+      foods: [],
+      foodLib: [],
+      weights: []
+    });
+
+    let state = loadState();
+    let chartCharge, chartRepsSets, chartMood;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+      } catch {
+        return defaultState();
+      }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // Navigation onglets
+    document.querySelectorAll('.nav button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'graphiques') renderCharts();
+      });
+    });
+
+    // Chrono repos
+    let timerSec = 0, timerInterval = null;
+    const timerEl = document.getElementById('restTimer');
+    const renderTimer = () => {
+      const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
+      const s = String(timerSec % 60).padStart(2, '0');
+      timerEl.textContent = `${m}:${s}`;
+    };
+    timerEl.addEventListener('click', () => {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      else { timerInterval = setInterval(() => { timerSec++; renderTimer(); }, 1000); }
+    });
+    document.getElementById('btnTimerReset').addEventListener('click', () => {
+      clearInterval(timerInterval); timerInterval = null; timerSec = 0; renderTimer();
+    });
+
+    // Modal install
+    const modal = document.getElementById('installModal');
+    document.getElementById('btnOpenInstall').onclick = () => modal.classList.add('open');
+    document.getElementById('btnCloseInstall').onclick = () => modal.classList.remove('open');
+
+    // Dates par défaut
+    ['exoDate', 'nicoDate', 'wDate'].forEach(id => { document.getElementById(id).value = today(); });
+
+    // Sliders ressenti
+    const bindRange = (id, labelId, suffix) => {
+      const el = document.getElementById(id);
+      const out = document.getElementById(labelId);
+      const sync = () => { out.textContent = `${el.value} ${suffix}`; };
+      el.addEventListener('input', () => {
+        sync();
+        if (id.startsWith('mood')) {
+          const d = today();
+          state.mood[d] = state.mood[d] || { mot: 0, fat: 0, sat: 0 };
+          state.mood[d].mot = +document.getElementById('moodMot').value;
+          state.mood[d].fat = +document.getElementById('moodFat').value;
+          state.mood[d].sat = +document.getElementById('moodSat').value;
+          saveState();
+        }
+      });
+      sync();
+    };
+    bindRange('moodMot', 'moodMotVal', '/ 5');
+    bindRange('moodFat', 'moodFatVal', '/ 5');
+    bindRange('moodSat', 'moodSatVal', '/ 5');
+    bindRange('exoFeel', 'exoFeelVal', '/ 5');
+
+    // Ajout exercice
+    document.getElementById('exoForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.exercises.push({
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        done: false,
+        date: document.getElementById('exoDate').value,
+        name: document.getElementById('exoName').value.trim(),
+        kg: parseFloat(document.getElementById('exoKg').value) || 0,
+        sets: parseInt(document.getElementById('exoSets').value, 10) || 1,
+        reps: parseInt(document.getElementById('exoReps').value, 10) || 1,
+        rest: document.getElementById('exoRest').value.trim() || '-',
+        feel: parseInt(document.getElementById('exoFeel').value, 10) || 0
+      });
+      saveState();
+      document.getElementById('exoName').value = '';
+      renderAll();
+    });
+
+    function renderExercises() {
+      const filter = document.getElementById('filterDate').value;
+      const dates = [...new Set(state.exercises.map(x => x.date))].sort().reverse();
+      const sel = document.getElementById('filterDate');
+      const prev = sel.value;
+      sel.innerHTML = '<option value="ALL">Toutes les dates</option>' + dates.map(d => `<option value="${d}">${d}</option>`).join('');
+      if (dates.includes(prev)) sel.value = prev;
+
+      const list = state.exercises.filter(x => filter === 'ALL' || x.date === filter);
+      document.getElementById('exoCount').textContent = list.length;
+
+      const tbody = document.getElementById('exoTbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="color:var(--muted);">Aucune donnée enregistrée.</td></tr>';
+      } else {
+        tbody.innerHTML = list.map(x => `
+          <tr class="${x.done ? 'done' : ''}">
+            <td><input type="checkbox" ${x.done ? 'checked' : ''} onchange="toggleExo('${x.id}')" /></td>
+            <td>${x.date}</td>
+            <td><strong>${esc(x.name)}</strong></td>
+            <td>${x.kg}</td>
+            <td>${x.sets}</td>
+            <td>${x.reps}</td>
+            <td>${esc(x.rest)}</td>
+            <td>${x.feel}/5</td>
+            <td><button class="btn btn-danger btn-sm" onclick="delExo('${x.id}')">✕</button></td>
+          </tr>
+        `).join('');
+      }
+
+      // Suggestions & sélecteur graphique
+      const names = [...new Set(state.exercises.map(x => x.name))];
+      document.getElementById('exoSuggestions').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
+      const chartSel = document.getElementById('chartExoSelect');
+      const curExo = chartSel.value;
+      chartSel.innerHTML = '<option value="">-- Choisir un exercice --</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+      if (names.includes(curExo)) chartSel.value = curExo;
+      else if (names.length) chartSel.value = names[0];
+    }
+
+    window.toggleExo = id => {
+      const item = state.exercises.find(x => x.id === id);
+      if (item) { item.done = !item.done; saveState(); renderExercises(); }
+    };
+    window.delExo = id => {
+      state.exercises = state.exercises.filter(x => x.id !== id);
+      saveState(); renderAll();
+    };
+    document.getElementById('filterDate').addEventListener('change', renderExercises);
+    document.getElementById('chartExoSelect').addEventListener('change', renderCharts);
+
+    // Graphiques : Charge à gauche, Reps & Séries à droite
+    function renderCharts() {
+      const exoName = document.getElementById('chartExoSelect').value;
+      const rows = state.exercises
+        .filter(x => x.name === exoName)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const labels = rows.map(r => r.date);
+      const kgData = rows.map(r => r.kg);
+      const repsData = rows.map(r => r.reps);
+      const setsData = rows.map(r => r.sets);
+
+      const last = rows[rows.length - 1];
+      document.getElementById('chargeBadge').textContent = last ? `${last.kg} kg` : '-- kg';
+      document.getElementById('repSetBadge').textContent = last ? `${last.reps} reps • ${last.sets} séries` : '-- reps • -- séries';
+
+      chartCharge?.destroy();
+      chartCharge = new Chart(document.getElementById('chartCharge'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Charge (kg)',
+            data: kgData,
+            borderColor: '#ff1e38',
+            backgroundColor: 'rgba(255,30,56,0.18)',
+            tension: 0.3,
+            fill: true,
+            pointRadius: 4
+          }]
+        },
+        options: chartOpts()
+      });
+
+      chartRepsSets?.destroy();
+      chartRepsSets = new Chart(document.getElementById('chartRepsSets'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Répétitions',
+              data: repsData,
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56,189,248,0.15)',
+              tension: 0.3,
+              pointRadius: 4
+            },
+            {
+              label: 'Séries',
+              data: setsData,
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245,158,11,0.15)',
+              tension: 0.3,
+              pointRadius: 4
+            }
+          ]
+        },
+        options: chartOpts()
+      });
+
+      const moodDates = Object.keys(state.mood).sort();
+      chartMood?.destroy();
+      chartMood = new Chart(document.getElementById('chartMood'), {
+        type: 'line',
+        data: {
+          labels: moodDates,
+          datasets: [
+            { label: 'Motivation', data: moodDates.map(d => state.mood[d].mot), borderColor: '#22c55e', tension: 0.3 },
+            { label: 'Fatigue', data: moodDates.map(d => state.mood[d].fat), borderColor: '#ff1e38', tension: 0.3 },
+            { label: 'Satisfaction', data: moodDates.map(d => state.mood[d].sat), borderColor: '#38bdf8', tension: 0.3 }
+          ]
+        },
+        options: chartOpts(0, 5)
+      });
+    }
+
+    function chartOpts(min, max) {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#e4e4e7', boxWidth: 12 } } },
+        scales: {
+          x: { ticks: { color: '#9b9ba6' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+          y: { min, max, ticks: { color: '#9b9ba6' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+        }
+      };
+    }
+
+    // Nicotine
+    document.getElementById('nicoForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.nicotine.push({
+        id: String(Date.now()),
+        date: document.getElementById('nicoDate').value,
+        qty: document.getElementById('nicoQty').value,
+        note: document.getElementById('nicoNote').value.trim()
+      });
+      saveState(); renderNico();
+    });
+    function renderNico() {
+      const tb = document.getElementById('nicoTbody');
+      tb.innerHTML = state.nicotine.length ? state.nicotine.map(n => `
+        <tr><td>${n.date}</td><td>${n.qty}</td><td>${esc(n.note)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="delNico('${n.id}')">✕</button></td></tr>
+      `).join('') : '<tr><td colspan="4" style="color:var(--muted);">Aucune consommation enregistrée.</td></tr>';
+    }
+    window.delNico = id => { state.nicotine = state.nicotine.filter(x => x.id !== id); saveState(); renderNico(); };
+
+    // Nutrition
+    document.getElementById('btnAddFood').addEventListener('click', () => {
+      const name = document.getElementById('foodName').value.trim();
+      const kcal = parseFloat(document.getElementById('foodKcal').value) || 0;
+      if (!name) return;
+      const [gluc = 0, lip = 0] = (document.getElementById('foodMacros').value || '0/0').split('/').map(v => parseFloat(v) || 0);
+      const item = {
+        id: String(Date.now()),
+        name,
+        qty: parseFloat(document.getElementById('foodQty').value) || 100,
+        kcal,
+        prot: parseFloat(document.getElementById('foodProt').value) || 0,
+        gluc, lip
+      };
+      state.foods.push(item);
+      if (document.getElementById('foodSaveLib').checked) {
+        state.foodLib.push({ ...item });
+      }
+      saveState(); renderFood();
+    });
+    function renderFood() {
+      const sum = k => state.foods.reduce((acc, x) => acc + (x[k] || 0), 0);
+      document.getElementById('sumKcal').textContent = `${Math.round(sum('kcal'))} kcal`;
+      document.getElementById('sumProt').textContent = `${sum('prot').toFixed(1)} g`;
+      document.getElementById('sumGluc').textContent = `${sum('gluc').toFixed(1)} g`;
+      document.getElementById('sumLip').textContent = `${sum('lip').toFixed(1)} g`;
+      document.getElementById('foodLib').innerHTML = state.foodLib.map((f, i) =>
+        `<button class="btn btn-sm" onclick="quickFood(${i})">+ ${esc(f.name)} (${f.kcal} kcal)</button>`
+      ).join('');
+      document.getElementById('foodTbody').innerHTML = state.foods.length ? state.foods.map(f => `
+        <tr><td>${esc(f.name)}</td><td>${f.qty}</td><td>${f.kcal}</td><td>${f.prot}</td><td>${f.gluc}</td><td>${f.lip}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="delFood('${f.id}')">✕</button></td></tr>
+      `).join('') : '<tr><td colspan="7" style="color:var(--muted);">Aucun aliment enregistré.</td></tr>';
+    }
+    window.quickFood = i => { const f = state.foodLib[i]; if (!f) return; state.foods.push({ ...f, id: String(Date.now()) }); saveState(); renderFood(); };
+    window.delFood = id => { state.foods = state.foods.filter(x => x.id !== id); saveState(); renderFood(); };
+
+    // Poids
+    document.getElementById('weightForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.weights.push({
+        id: String(Date.now()),
+        date: document.getElementById('wDate').value,
+        val: parseFloat(document.getElementById('wVal').value),
+        note: document.getElementById('wNote').value.trim()
+      });
+      state.weights.sort((a, b) => a.date.localeCompare(b.date));
+      saveState(); renderWeights();
+    });
+    ['weightStart', 'weightGoal'].forEach(id => {
+      const el = document.getElementById(id);
+      el.value = state.config[id] || '';
+      el.addEventListener('input', () => { state.config[id] = el.value; saveState(); renderWeights(); });
+    });
+    function renderWeights() {
+      const last = state.weights[state.weights.length - 1];
+      const start = parseFloat(state.config.weightStart) || (state.weights[0]?.val);
+      const goal = parseFloat(state.config.weightGoal);
+      document.getElementById('wLast').textContent = last ? `${last.val} kg` : '-- kg';
+      document.getElementById('wCount').textContent = state.weights.length;
+      document.getElementById('wDiff').textContent = (last && start != null) ? `${(last.val - start >= 0 ? '+' : '')}${(last.val - start).toFixed(1)} kg` : '-- kg';
+      document.getElementById('wLeft').textContent = (last && !isNaN(goal)) ? `${(goal - last.val).toFixed(1)} kg` : '-- kg';
+      document.getElementById('weightTbody').innerHTML = state.weights.length ? state.weights.map(w => `
+        <tr><td>${w.date}</td><td>${w.val}</td><td>${esc(w.note)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="delWeight('${w.id}')">✕</button></td></tr>
+      `).join('') : '<tr><td colspan="4" style="color:var(--muted);">Aucune pesée enregistrée.</td></tr>';
+    }
+    window.delWeight = id => { state.weights = state.weights.filter(x => x.id !== id); saveState(); renderWeights(); };
+
+    // Config & Export/Import
+    document.getElementById('cfgTitle').value = state.config.title;
+    document.getElementById('cfgTabSeance').value = state.config.tabSeance;
+    ['cfgTitle', 'cfgTabSeance'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.config.title = document.getElementById('cfgTitle').value || 'IRON TRACKER';
+        state.config.tabSeance = document.getElementById('cfgTabSeance').value || 'Séance';
+        document.getElementById('appTitle').textContent = state.config.title;
+        document.getElementById('navSeance').textContent = state.config.tabSeance;
+        saveState();
+      });
+    });
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `iron-tracker-${today()}.json`; a.click();
+      URL.revokeObjectURL(url);
+    });
+    document.getElementById('fileImport').addEventListener('change', e => {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try { state = { ...defaultState(), ...JSON.parse(r.result) }; saveState(); renderAll(); }
+        catch { alert('Fichier JSON invalide'); }
+      };
+      r.readAsText(file);
+    });
+    document.getElementById('btnResetAll').addEventListener('click', () => {
+      if (confirm('Effacer toutes les données IRON TRACKER ?')) {
+        state = defaultState(); saveState(); renderAll();
+      }
+    });
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function renderAll() {
+      document.getElementById('appTitle').textContent = state.config.title;
+      document.getElementById('navSeance').textContent = state.config.tabSeance;
+      renderExercises(); renderNico(); renderFood(); renderWeights(); renderCharts();
+    }
+    renderAll();
+  </script>
+</body>
+</html>
